@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="calculator" role="main" aria-label="Calculator">
+            <div class="display" role="region" aria-live="polite" aria-atomic="true">
+                <div class="expression" id="expression"></div>
+                <div class="result" id="result">0</div>
+            </div>
+            <div class="buttons">
+                <button class="btn-clear" onclick="clearAll()" aria-label="Clear all">AC</button>
+                <button class="btn-clear" onclick="clearEntry()" aria-label="Clear entry">CE</button>
+                <button class="btn-operator" onclick="appendOperator('%')" aria-label="Percentage">%</button>
+                <button class="btn-operator" onclick="appendOperator('/')" aria-label="Divide">÷</button>
+                
+                <button class="btn-number" onclick="appendNumber('7')" aria-label="Seven">7</button>
+                <button class="btn-number" onclick="appendNumber('8')" aria-label="Eight">8</button>
+                <button class="btn-number" onclick="appendNumber('9')" aria-label="Nine">9</button>
+                <button class="btn-operator" onclick="appendOperator('*')" aria-label="Multiply">×</button>
+                
+                <button class="btn-number" onclick="appendNumber('4')" aria-label="Four">4</button>
+                <button class="btn-number" onclick="appendNumber('5')" aria-label="Five">5</button>
+                <button class="btn-number" onclick="appendNumber('6')" aria-label="Six">6</button>
+                <button class="btn-operator" onclick="appendOperator('-')" aria-label="Subtract">−</button>
+                
+                <button class="btn-number" onclick="appendNumber('1')" aria-label="One">1</button>
+                <button class="btn-number" onclick="appendNumber('2')" aria-label="Two">2</button>
+                <button class="btn-number" onclick="appendNumber('3')" aria-label="Three">3</button>
+                <button class="btn-operator" onclick="appendOperator('+')" aria-label="Add">+</button>
+                
+                <button class="btn-number" onclick="appendNumber('0')" aria-label="Zero" style="grid-column: span 2;">0</button>
+                <button class="btn-number" onclick="appendNumber('.')" aria-label="Decimal point">.</button>
+                <button class="btn-equals" onclick="calculate()" aria-label="Equals">=</button>
+                
+                <button class="btn-function" onclick="applyFunction('sqrt')" aria-label="Square root">√</button>
+                <button class="btn-function" onclick="applyFunction('square')" aria-label="Square">x²</button>
+                <button class="btn-function" onclick="applyFunction('sin')" aria-label="Sine">sin</button>
+                <button class="btn-function" onclick="applyFunction('cos')" aria-label="Cosine">cos</button>
+            </div>
+        </div>
+ 
+    </div>
+
+    <script>
+        let currentInput = '';
+        let expression = '';
+        let lastResult = '';
+
+        function updateDisplay() {
+            document.getElementById('result').textContent = currentInput || '0';
+            document.getElementById('expression').textContent = expression || '';
+        }
+
+        function appendNumber(num) {
+            if (currentInput === '0' && num !== '.') {
+                currentInput = num;
+            } else if (num === '.' && currentInput.includes('.')) {
+                return;
+            } else {
+                currentInput += num;
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (currentInput === '' && expression === '') return;
+            
+            if (currentInput !== '') {
+                expression += currentInput + ' ' + op + ' ';
+                currentInput = '';
+            } else if (expression !== '') {
+                expression = expression.slice(0, -3) + ' ' + op + ' ';
+            }
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (currentInput === '' && expression === '') return;
+            
+            try {
+                let fullExpression = expression + currentInput;
+                fullExpression = fullExpression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                
+                let result = eval(fullExpression);
+                
+                if (!isFinite(result)) {
+                    throw new Error('Invalid calculation');
+                }
+                
+                result = Math.round(result * 100000000) / 100000000;
+                
+                lastResult = result.toString();
+                expression = fullExpression + ' =';
+                currentInput = lastResult;
+                updateDisplay();
+                
+                setTimeout(() => {
+                    expression = '';
+                    updateDisplay();
+                }, 2000);
+                
+            } catch (error) {
+                currentInput = 'Error';
+                expression = '';
+                updateDisplay();
+                setTimeout(() => {
+                    currentInput = '';
+                    updateDisplay();
+                }, 1500);
+            }
+        }
+
+        function applyFunction(func) {
+            if (currentInput === '') return;
+            
+            try {
+                let num = parseFloat(currentInput);
+                let result;
+                
+                switch(func) {
+                    case 'sqrt':
+                        result = Math.sqrt(num);
+                        expression = '√(' + currentInput + ') =';
+                        break;
+                    case 'square':
+                        result = num * num;
+                        expression = currentInput + '² =';
+                        break;
+                    case 'sin':
+                        result = Math.sin(num * Math.PI / 180);
+                        expression = 'sin(' + currentInput + ') =';
+                        break;
+                    case 'cos':
+                        result = Math.cos(num * Math.PI / 180);
+                        expression = 'cos(' + currentInput + ') =';
+                        break;
+                }
+                
+                result = Math.round(result * 100000000) / 100000000;
+                currentInput = result.toString();
+                updateDisplay();
+                
+                setTimeout(() => {
+                    expression = '';
+                    updateDisplay();
+                }, 2000);
+                
+            } catch (error) {
+                currentInput = 'Error';
+                updateDisplay();
+                setTimeout(() => {
+                    currentInput = '';
+                    updateDisplay();
+                }, 1500);
+            }
+        }
+
+        function clearAll() {
+            currentInput = '';
+            expression = '';
+            updateDisplay();
+        }
+
+        function clearEntry() {
+            currentInput = '';
+            updateDisplay();
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key >= '0' && event.key <= '9') {
+                appendNumber(event.key);
+            } else if (event.key === '.') {
+                appendNumber('.');
+            } else if (event.key === '+' || event.key === '-' || event.key === '*' || event.key === '/') {
+                appendOperator(event.key);
+            } else if (event.key === 'Enter' || event.key === '=') {
+                event.preventDefault();
+                calculate();
+            } else if (event.key === 'Escape') {
+                clearAll();
+            } else if (event.key === 'Backspace') {
+                currentInput = currentInput.slice(0, -1);
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
